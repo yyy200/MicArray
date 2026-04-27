@@ -1,0 +1,105 @@
+================================================================================
+PICO RP2040 3-MULTIPLEXER ADC LOGGER + SPEAKER
+Build and Upload Instructions
+================================================================================
+
+This firmware is identical to pico_mux3 (samples 3×12 channels over USB)
+but additionally drives a speaker/piezo on GPIO 15 at a configurable
+frequency using hardware PWM.
+
+For full SDK installation and build environment setup, see:
+    ../pico_mux3/UPLOAD_INSTRUCTIONS.txt
+
+This file covers only the differences and quick-start steps.
+
+================================================================================
+1. BUILD
+================================================================================
+
+    cd pico_mux3_speaker
+    mkdir build && cd build
+
+    # Set SDK path if not already set:
+    export PICO_SDK_PATH=~/pico/pico-sdk      # Linux/Mac
+    set PICO_SDK_PATH=C:\pico\pico-sdk         # Windows CMD
+
+    cmake ..
+    make           # Linux/Mac
+    nmake          # Windows NMake
+    mingw32-make   # Windows MinGW
+
+Output: build/pico_mux3_speaker.uf2
+
+================================================================================
+2. FLASH
+================================================================================
+
+    - Hold BOOTSEL on Pico, plug in USB, release BOOTSEL
+    - Copy pico_mux3_speaker.uf2 to the RPI-RP2 drive
+    - Pico reboots automatically
+
+================================================================================
+3. CONFIGURATION
+================================================================================
+
+Speaker frequency is set at compile time in main.c:
+
+    #define SPEAKER_FREQ_HZ  1000    // Change to desired Hz
+
+To disable speaker at startup (enable later via code):
+
+    #define SPEAKER_START_ON  0
+
+Recompile after changing:
+
+    cd build && make
+
+================================================================================
+4. HARDWARE WIRING
+================================================================================
+
+Same as pico_mux3, plus one additional connection:
+
+    Speaker/Piezo:
+      GPIO 15 ──┬── Speaker + (or piezo +)
+                 │
+                GND ── Speaker − (or piezo −)
+
+    For a bare piezo buzzer, connect directly between GPIO 15 and GND.
+
+    For a speaker that needs more current than the GPIO can source (~12 mA),
+    use a small NPN transistor or MOSFET as a driver:
+
+        GPIO 15 ──[ 1kΩ ]──┤ Base
+                            │
+                     Collector ── Speaker − ── GND
+                            │
+                      Emitter ── GND
+                            │
+                     Speaker + ── 3.3V (or 5V VBUS for louder output)
+
+Full pinout:
+  S0 → GPIO 2       MUX0 SIG → GPIO 26 (ADC0)
+  S1 → GPIO 3       MUX1 SIG → GPIO 27 (ADC1)
+  S2 → GPIO 4       MUX2 SIG → GPIO 28 (ADC2)
+  S3 → GPIO 5       Speaker  → GPIO 15 (PWM)
+
+================================================================================
+5. RUNTIME FREQUENCY CONTROL (FUTURE)
+================================================================================
+
+The code includes a speaker_set_freq(uint32_t hz) function that can change
+the tone at runtime.  To add USB command control, you could:
+
+  - Read incoming USB bytes in the main loop with tud_cdc_read()
+  - Parse a simple command like "F1000\n" to set 1000 Hz
+  - Call speaker_set_freq(1000)
+
+To use a potentiometer instead:
+
+  - Connect a pot to an unused ADC pin (e.g., GPIO 29 / ADC3)
+  - Read it periodically in the scan loop
+  - Map the 0–4095 ADC range to your desired frequency range
+  - Call speaker_set_freq() when the value changes
+
+================================================================================

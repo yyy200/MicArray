@@ -1,0 +1,19 @@
+\paragraph{Design Challenges}
+
+Several challenges were encountered during the development and testing of the Phase~II array that affected data quality and experimental throughput.
+
+The most significant challenge has been electrical noise. The current prototype routes analog signals over long unshielded wires between the microphone capsules, perfboard-mounted pre-amplifiers, and the multiplexer inputs. These long trace lengths act as antennas for ambient electromagnetic interference, and the perfboard construction introduces additional parasitic coupling between adjacent channels. Combined with acoustic ambient noise in the lab environment (fans, HVAC, nearby equipment), the resulting signal-to-noise ratio complicates data analysis and necessitated the development of spectral subtraction and DC-offset removal as standard preprocessing steps.
+
+Despite the measured gain consistency of 89.5--90.0\,V/V across channels, small residual mismatches in component values---resistor tolerances, microphone capsule sensitivity variation, and op-amp input offset voltages---introduce per-channel amplitude offsets. These offsets are small relative to the signal but become significant when computing inter-channel amplitude ratios for directional analysis, as the calibration pipeline assumes identical channel responses.
+
+The RP2040's 12-bit ADC provides 4096 discrete levels, which imposes a finite resolution floor on amplitude measurements. While dynamic range has not proven to be the most limiting factor in practice, the ADC's known integral nonlinearity and noise characteristics contribute to measurement uncertainty at low signal levels.
+
+The analog signal path from the multiplexer output to the ADC input includes no anti-aliasing filter. Any noise or signal content above the Nyquist frequency (approximately 700\,Hz at the current 1.4\,kHz per-channel sample rate) aliases into the measurement band, degrading the effective signal-to-noise ratio. A simple low-pass RC filter at each MUX output would mitigate this in future revisions.
+
+The microphone capsules are mounted in a hand-built wooden ring, and mechanical tolerances in both the ring construction and capsule insertion depth may introduce systematic deviations from the nominal 10-degree spacing. Any such angular errors propagate directly into the polar amplitude plots and cannot be corrected in software without an independent angular calibration.
+
+Electret microphone capsules and operational amplifier gain exhibit sensitivity to temperature variation. If the laboratory environment is not thermally stable over the duration of a measurement session, the channel-to-channel gain consistency measured at one point in time may not hold, introducing time-varying offsets into the data.
+
+The relative-amplitude calibration workflow implemented in \texttt{calibrate\_polar.py} requires a baseline measurement taken under a spatially uniform sound field. Achieving true uniformity in practice is difficult: room reflections, standing waves, and inherent speaker directivity all introduce spatial variation into the baseline, and any such variation propagates directly into every subsequent trial's relative amplitude calculation.
+
+Finally, an ongoing supply chain delay on 6~operational amplifiers has limited the active channel count to 24 of 36 throughout the current testing campaign. This leaves a 120-degree gap in the array's angular coverage, preventing full 360-degree directivity measurements and limiting the ability to validate the system against complete theoretical models.

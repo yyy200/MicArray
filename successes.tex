@@ -1,0 +1,13 @@
+\paragraph{Design Successes}
+
+The Phase~II microphone array has demonstrated several key successes that validate the core design decisions. Most notably, the analog front-end exhibits exceptional channel-to-channel consistency, with measured pre-amplifier voltage gains falling between 89.5\,V/V and 90.0\,V/V across all active channels with no visible distortion. This sub-1\% gain variation is critical for spatial amplitude analysis, as it allows direct comparison of channel amplitudes without requiring per-channel calibration correction factors.
+
+On the firmware side, the transition to the Raspberry Pi Pico and direct TinyUSB writes yielded a sustained per-channel sampling rate of approximately 1.4\,kHz, corresponding to an effective aggregate rate exceeding 50\,kHz across all 36~channels. The non-blocking USB transfer architecture ensures that the scan rate remains stable even under host-side backpressure, dropping data rather than stalling the sampling loop.
+
+The fixed mechanical geometry of the array---36~microphone slots at 10-degree intervals within a rigid wooden ring---eliminates inter-trial alignment variability and ensures repeatable angular positions across all measurement sessions. This design choice removes a significant source of experimental error that would otherwise require careful calibration before each data collection run.
+
+The integrated software pipeline further accelerates the experimental workflow. A single CSV format flows through the entire toolchain, from data acquisition through spectral subtraction, calibration, and visualization, with consistent command-line interfaces across all scripts. The end-to-end time from connecting the USB cable to producing a polar amplitude plot is on the order of minutes.
+
+The system has also demonstrated practical fault tolerance. Due to an ongoing operational amplifier backorder, the array has been operating with 24 of 36~channels (two of three multiplexers) throughout the current testing campaign. Despite this reduced coverage, the directional analysis pipeline has continued to produce usable polar amplitude data, validating the architectural decision to keep each multiplexer electrically and logically independent. The software exclusion mechanism (\texttt{--mux} flag) allows seamless transition between full and degraded-mode analysis without code modification.
+
+Finally, the co-location of the speaker driver and data acquisition on a single Raspberry Pi Pico---using hardware PWM for excitation with zero impact on ADC sampling rate---eliminates the need for a separate signal generator, reducing the system to a single USB device and further simplifying field deployment.

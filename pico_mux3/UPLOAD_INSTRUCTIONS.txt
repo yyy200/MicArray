@@ -1,0 +1,222 @@
+================================================================================
+PICO RP2040 3-MULTIPLEXER ADC DATA LOGGER
+Build and Upload Instructions
+================================================================================
+
+This guide will walk you through building and flashing the Pico RP2040 firmware
+for the 3-channel multiplexed ADC data logger.
+
+================================================================================
+1. INSTALL THE PICO C SDK
+================================================================================
+
+The Pico C SDK requires:
+  - CMake (build system)
+  - ARM GCC toolchain
+  - Pico SDK source code
+
+WINDOWS INSTALLATION:
+
+1a. Install CMake:
+    - Download from: https://cmake.org/download/
+    - Choose "Windows x86_64 ZIP" (or installer)
+    - Extract to a folder (e.g., C:\cmake)
+    - Add C:\cmake\bin to your System PATH environment variable
+
+1b. Install ARM GCC Toolchain:
+    - Download from: https://developer.arm.com/downlcd moads/-/gnu-rm
+    - Choose the latest "Windows (mingw-w64) zip" file
+    - Extract to a folder (e.g., C:\arm-toolchain)
+    - Add C:\arm-toolchain\bin to your System PATH environment variable
+
+1c. Clone the Pico SDK:
+    - Open Command Prompt (or PowerShell)
+    - Choose a location for the SDK (e.g., C:\pico)
+    - Run:
+        cd C:\pico
+        git clone -b master https://github.com/raspberrypi/pico-sdk.git --recursive
+
+    This creates C:\pico\pico-sdk with all required submodules.
+
+LINUX/MAC INSTALLATION:
+
+On Linux/Mac, use your package manager:
+
+Ubuntu/Debian:
+    sudo apt-get update
+    sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi build-essential
+    cd ~/pico
+    git clone -b master https://github.com/raspberrypi/pico-sdk.git --recursive
+
+macOS (with Homebrew):
+    brew install cmake arm-gcc-toolchain
+    cd ~/pico
+    git clone -b master https://github.com/raspberrypi/pico-sdk.git --recursive
+
+================================================================================
+2. PREPARE THE PROJECT
+================================================================================
+
+2a. Copy the SDK import helper:
+    The pico_sdk_import.cmake file is provided with the SDK. Copy it from:
+        <PICO_SDK_PATH>/cmake/pico_sdk_import.cmake
+
+    Into your project directory (where main.c, CMakeLists.txt live):
+        cp <PICO_SDK_PATH>/cmake/pico_sdk_import.cmake <your-project-folder>/
+
+    On Windows, this might be:
+        copy C:\pico\pico-sdk\cmake\pico_sdk_import.cmake C:\path\to\your\project\
+
+2b. Set the PICO_SDK_PATH environment variable so CMake can find the SDK:
+
+    WINDOWS (Command Prompt):
+        set PICO_SDK_PATH=C:\pico\pico-sdk
+
+    WINDOWS (PowerShell):
+        $env:PICO_SDK_PATH = "C:\pico\pico-sdk"
+
+    LINUX/MAC (bash/zsh):
+        export PICO_SDK_PATH=~/pico/pico-sdk
+
+================================================================================
+3. BUILD THE FIRMWARE
+================================================================================
+
+3a. Create a build directory:
+    cd <your-project-folder>
+    mkdir build
+    cd build
+
+3b. Run CMake to generate build files:
+
+    WINDOWS (NMake):
+        cmake -G "NMake Makefiles" ..
+        nmake
+
+    WINDOWS (MinGW, if using Git Bash):
+        cmake -G "MinGW Makefiles" ..
+        mingw32-make
+
+    LINUX/MAC:
+        cmake ..
+        make
+
+3c. After a successful build, you should see:
+    - pico_mux3_logger.elf (ELF executable)
+    - pico_mux3_logger.uf2 (UF2 bootloader image for flashing)
+    - pico_mux3_logger.hex (hex file)
+
+The .uf2 file is what you'll flash to the Pico.
+
+================================================================================
+4. FLASH THE FIRMWARE TO PICO
+================================================================================
+
+4a. Connect the Pico in bootloader mode:
+    - Hold the BOOTSEL button on the Pico
+    - While holding BOOTSEL, plug the Pico into your USB port
+    - Release BOOTSEL
+    - The Pico should appear as a USB storage device named "RPI-RP2"
+
+4b. Copy the .uf2 file:
+    WINDOWS:
+        - Open File Explorer
+        - Find the "RPI-RP2" drive
+        - Drag and drop: build\pico_mux3_logger.uf2 onto the RPI-RP2 drive
+        - The Pico will automatically reboot and start running the firmware
+
+    LINUX/MAC:
+        - The Pico mounts as a folder (usually /media/RPI-RP2 or /Volumes/RPI-RP2)
+        - Run:
+            cp build/pico_mux3_logger.uf2 /media/RPI-RP2/
+        - The Pico will automatically reboot
+
+4c. Verify:
+    - The Pico will reboot automatically after the .uf2 is written
+    - It will no longer appear as a USB storage drive
+    - Instead, it will appear as a USB serial (CDC) device
+
+================================================================================
+5. CONNECT AND VIEW DATA
+================================================================================
+
+5a. Open a serial monitor (USB CDC):
+    The Pico outputs data via USB serial (CDC). Since it's USB, baud rate is
+    irrelevant, but you can use any standard rate (e.g., 115200).
+
+    WINDOWS:
+        - Use PuTTY, Arduino IDE serial monitor, or similar
+        - Select the "COM" port for your Pico
+        - Any baud rate works (try 115200)
+
+    LINUX/MAC:
+        - List serial devices:
+            ls /dev/tty.usbmodem*  (Mac)
+            ls /dev/ttyACM*        (Linux)
+        - Open with minicom, picocom, or cat:
+            cat /dev/ttyACM0
+
+5b. Use the Python data logger (if available):
+    If you have serial_to_csv.py from the project:
+        python serial_to_csv.py --port COM3 --baud 115200 --output data.csv
+        (Windows: use COM port, e.g., COM3)
+        (Linux/Mac: use /dev/ttyACM0 or /dev/tty.usbmodem...)
+
+    The CSV output will have format:
+        timestamp_us,m0c0,m0c1,...,m0c11,m1c0,...,m1c11,m2c0,...,m2c11
+
+5c. Plot the data (if available):
+    If you have plot_csv.py:
+        python plot_csv.py data.csv
+
+    The plot script works unchanged with the Pico output since the CSV format
+    is identical to the ESP32 version.
+
+================================================================================
+6. TROUBLESHOOTING
+================================================================================
+
+Problem: CMake cannot find pico_sdk_import.cmake
+Solution:
+  - Ensure pico_sdk_import.cmake is in your project directory
+  - Verify PICO_SDK_PATH environment variable is set correctly
+  - Run cmake with explicit path: cmake -DPICO_SDK_PATH=C:\pico\pico-sdk ..
+
+Problem: "arm-none-eabi-gcc not found"
+Solution:
+  - Ensure ARM GCC toolchain is installed
+  - Verify it's added to your PATH environment variable
+  - On Windows, restart Command Prompt after adding to PATH
+
+Problem: Pico doesn't appear as RPI-RP2 drive
+Solution:
+  - Try holding BOOTSEL longer before plugging in
+  - Try a different USB cable (some cables are power-only)
+  - Try a different USB port
+
+Problem: No data appearing on serial monitor
+Solution:
+  - Verify the Pico is running (should appear as USB device, not storage)
+  - Try unplugging and plugging back in
+  - Check that you're on the correct serial port (COM port or /dev/ttyACM)
+  - Verify the firmware compiled without errors
+
+================================================================================
+HARDWARE PINOUT REMINDER
+================================================================================
+
+Selector Lines (shared across all 3 MUXes):
+  S0 → GPIO2
+  S1 → GPIO3
+  S2 → GPIO4
+  S3 → GPIO5
+
+MUX Data Outputs:
+  MUX0 SIG → GPIO26 (ADC0)
+  MUX1 SIG → GPIO27 (ADC1)
+  MUX2 SIG → GPIO28 (ADC2)
+
+Each CD74HC4067 MUX supports 16 channels, but firmware is configured for
+12 active channels per MUX (channels 0-11 used, 12-15 unused).
+
+================================================================================
